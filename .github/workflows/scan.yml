@@ -1,8 +1,7 @@
 name: Scan for rampages
 
+# Runs only when someone presses "Run workflow".
 on:
-  schedule:
-    - cron: "23 */6 * * *" # every 6 hours, UTC
   workflow_dispatch:
 
 permissions:
@@ -18,7 +17,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -65,4 +64,4 @@ jobs:
         uses: actions/deploy-pages@v5
       - name: Report scan problems
         if: steps.scan.outcome == 'failure'
-        run: echo "::error::The scan stopped after repeated OpenDota errors. See the Scan step." && exit 1
+        run: echo "::error::The scan ended early. See the Scan step." && exit 1

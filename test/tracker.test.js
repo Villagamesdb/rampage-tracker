@@ -7,27 +7,28 @@ import { rampageCount, findChains } from "../lib/detect.js";
 import { snapshot } from "../lib/snapshot.js";
 import { filterRampages, summarize } from "../public/filter.js";
 
-const listRampages = (db, f) => filterRampages(snapshot(db).rampages, f);
-const stats = (db, f) => summarize(snapshot(db).rampages, f);
-
 const now = Math.floor(Date.now() / 1000);
 const kill = (time, h = "axe") => ({ time, key: `npc_dota_hero_${h}` });
 
 function setup(handlers, opts = {}, apiOpts = {}) {
   const db = openDb(":memory:"), calls = [];
   const fetchFn = async (url, { method }) => {
-    calls.push(`${method} ${url.pathname.replace("/api", "")}`);
-    const h = handlers[`${method} ${url.pathname.replace("/api", "")}`];
+    const key = `${method} ${url.pathname.replace("/api", "")}`;
+    calls.push(key);
+    const h = { "GET /explorer": { rows: [], err: null }, ...handlers }[key];
     const out = typeof h === "function" ? h(url) : h;
     if (out instanceof Response) return out;
     return out === undefined ? new Response("{}", { status: 404 }) : Response.json(out);
   };
-  const api = new OpenDota(db, { fetchFn, spacingMs: 0, dailyBudget: 1e6, ...apiOpts });
-  return { db, api, calls, t: new Tracker(db, api, { 132: 3, 151: 5 }, opts) };
+  const api = new OpenDota({ fetchFn, spacingMs: 0, ...apiOpts });
+  return { db, api, calls, t: new Tracker(db, api, { 132: 3, 151: 5 }, { retryMs: 0, parseWaitMs: 0, ...opts }) };
 }
 const pro = { account_id: 7, name: "Carry", team_name: "Team", last_match_time: new Date().toISOString() };
 const match = (o) => ({ match_id: 1, player_slot: 130, radiant_win: false, hero_id: 1, kills: 15, deaths: 1, assists: 2,
   start_time: now - 7200, duration: 2000, cluster: 132, version: 21, game_mode: 22, lobby_type: 7, multi_kills: {}, ...o });
+const player = (o) => ({ account_id: 7, player_slot: 130, hero_id: 1, kills: 15, deaths: 1, assists: 2, kills_log: [], ...o });
+const rows = (db, f = {}) => filterRampages(snapshot(db).rampages, f);
+const ramp = { multi_kills: { 2: 1, 3: 1, 4: 1, 5: 1 } };
 
 test("detection", () => {
   assert.equal(rampageCount(null), 0);
@@ -38,102 +39,84 @@ test("detection", () => {
   assert.equal(findChains(null).length, 0);
 });
 
-test("a pub rampage is found, given a region and enriched once", async () => {
+test("finds only rampages from the last 24 hours, outside bot games", async () => {
   const { t, db, calls } = setup({
-    "GET /proPlayers": [pro], "GET /live": [], "GET /explorer": { rows: [], err: null },
-    "GET /players/7/matches": [match({ multi_kills: { 2: 1, 3: 1, 4: 1, 5: 1 } }), match({ match_id: 2 }),
-      match({ match_id: 3, lobby_type: 4, multi_kills: { 5: 1 } })],
+    "GET /proPlayers": [pro, { account_id: 8, name: "Retired", last_match_time: "2020-01-01" }],
+    "GET /players/7/matches": [match(ramp), match({ ...ramp, match_id: 2, start_time: now - 86400 - 60 }),
+      match({ ...ramp, match_id: 3, lobby_type: 4 }), match({ match_id: 4 })],
     "GET /matches/1": { ...match(), players: [
-      { account_id: 7, player_slot: 130, hero_id: 1, kills: 15, deaths: 1, assists: 2, multi_kills: { 5: 1 }, kills_log: [1, 2, 3, 4, 5].map((x) => kill(x)) },
-      { account_id: 99, player_slot: 1, multi_kills: { 5: 1 } }] },
+      player({ ...ramp, kills_log: [1, 2, 3, 4, 5].map((x) => kill(x)) }), { account_id: 99, player_slot: 1, ...ramp }] },
   });
-  while (await t.step());
-  assert.equal(calls.filter((c) => c === "GET /explorer").length, 2);
-  const rows = listRampages(db, {});
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].region, 3);
-  assert.equal(rows[0].won, 1);
-  assert.equal(rows[0].chains[0].length, 5);
-  assert.equal(calls.filter((c) => c === "GET /matches/1").length, 1);
-  assert.equal(stats(db, { region: "5" }).total, 0);
-  assert.equal(stats(db, { region: "5" }).regions.length, 1);
-  assert.equal(listRampages(db, { q: "%" }).length, 0);
-  assert.equal(listRampages(db, { q: "carr" }).length, 1);
+  const sum = await t.scan();
+  assert.deepEqual(sum, { active: 1, checked: 1, unread: 0, problem: null, found: 1 });
+  const [r, ...rest] = rows(db);
+  assert.equal(rest.length, 0);
+  assert.deepEqual([r.match_id, r.region, r.won, r.chains[0].length], [1, 3, 1, 5]);
+  assert.ok(!calls.includes("GET /players/8/matches"));
+  assert.equal(snapshot(db).scan.found, 1);
 });
 
-test("an unparsed match gets a parse request and is then recorded", async () => {
-  let parsed = false;
-  const { t, db, calls } = setup({
-    "GET /proPlayers": [pro], "GET /live": [], "GET /explorer": { rows: [], err: null },
-    "GET /players/7/matches": [match({ version: null, multi_kills: null }), match({ match_id: 5, version: null, multi_kills: null, kills: 4 })],
-    "POST /request/1": { job: { jobId: 1 } },
-    "GET /matches/1": () => ({ ...match({ version: parsed ? 21 : null }), players: [{ account_id: 7, player_slot: 130, hero_id: 1, multi_kills: parsed ? { 5: 1 } : null, kills_log: [], kills: 15, deaths: 1, assists: 2 }] }),
-  });
-  db.prepare("INSERT INTO usage VALUES (?, 500, 0)").run(OpenDota.day());
-  const drain = async () => { while (await t.step()); };
-  await drain();
-  assert.deepEqual(calls.filter((c) => c.startsWith("POST")), ["POST /request/1"]);
-  db.exec("UPDATE pending SET next_check = 0"); await drain();
-  assert.equal(listRampages(db, {}).length, 0);
-  parsed = true;
-  db.exec("UPDATE pending SET next_check = 0"); await drain();
-  assert.equal(listRampages(db, {}).length, 1);
-  assert.equal(db.prepare("SELECT status FROM pending").get().status, "done");
+test("filters and rankings", async () => {
+  const { t, db } = setup({ "GET /proPlayers": [pro], "GET /players/7/matches": [match(ramp)] });
+  await t.scan();
+  const all = snapshot(db).rampages;
+  assert.equal(summarize(all, { region: "5" }).total, 0);
+  assert.equal(summarize(all, { region: "5" }).regions.length, 1);
+  assert.equal(rows(db, { q: "carr" }).length, 1);
+  assert.equal(rows(db, { q: "%" }).length, 0);
+  assert.equal(summarize(all, { days: "1" }, now + 90000).total, 0);
+  assert.equal(summarize(all, { days: "1" }, now).total, 1);
 });
 
-test("league rampages and live games", async () => {
+test("league rampages are found and labelled", async () => {
   const { t, db } = setup({
-    "GET /proPlayers": [pro],
-    "GET /live": [
-      { match_id: "9", last_update_time: now, activate_time: now - 600, deactivate_time: 0, spectators: 1, players: [{ account_id: 7, hero_id: 1 }] },
-      { match_id: "8", last_update_time: now - 9999, players: [{ account_id: 7, hero_id: 1 }] }, null],
-    "GET /explorer": { err: null, rows: [{ ...match({ multi_kills: { 5: 1 } }), account_id: 7, name: "Carry", team_name: "Team", league: "TI" }] },
+    "GET /proPlayers": [pro], "GET /players/7/matches": [],
+    "GET /explorer": (u) => ({ err: null, rows: u.searchParams.get("sql").includes("DISTINCT") ? [{ account_id: "7" }]
+      : [{ ...match(ramp), account_id: 7, name: "Carry", team_name: "Team", league: "TI" }] }),
   });
-  await t.refreshPros(); await t.refreshLive(); await t.refreshLeague();
-  assert.equal(t.live.length, 1);
-  assert.equal(db.prepare("SELECT hot FROM pros").get().hot, 1);
-  assert.equal(listRampages(db, { source: "league" }).length, 1);
-  assert.equal(listRampages(db, { source: "pub" }).length, 0);
+  await t.scan();
+  assert.equal(rows(db, { source: "league" }).length, 1);
+  assert.equal(rows(db, { source: "pub" }).length, 0);
 });
 
-test("stops at the daily budget and on a daily 429", async () => {
-  const a = setup({ "GET /proPlayers": [pro] }, {}, { dailyBudget: 1 });
-  assert.equal(await a.t.step(), true);
-  assert.equal(await a.t.step(), false);
-  assert.equal(a.calls.length, 1);
-  const c = setup({ "GET /proPlayers": () => Response.json([pro], { headers: { "x-rate-limit-remaining-day": "3" } }) });
-  await c.t.step();
-  assert.equal(c.api.remaining(), 3);
-  const b = setup({ "GET /proPlayers": () => new Response('{"error":"daily api limit exceeded"}', { status: 429 }) });
-  await b.t.step(); await b.t.step();
-  assert.equal(b.calls.length, 1);
-  assert.equal(b.api.remaining(), 0);
-});
-
-test("a failing player does not block the others", async () => {
+test("requests unparsed replays and waits for them", async () => {
+  let looks = 0;
+  const bare = { version: null, multi_kills: null };
   const { t, db, calls } = setup({
-    "GET /proPlayers": [pro, { account_id: 8, name: "Mid" }], "GET /live": [], "GET /explorer": { rows: [], err: null },
-    "GET /players/8/matches": [match({ multi_kills: { 5: 1 } })],
-  });
-  for (let i = 0; i < 12; i++) await t.step();
-  assert.equal(calls.filter((c) => c === "GET /players/7/matches").length, 1);
-  assert.equal(listRampages(db, {}).length, 1);
+    "GET /proPlayers": [pro],
+    "GET /players/7/matches": [match(bare), match({ ...bare, match_id: 5, kills: 4 }), match({ ...bare, match_id: 6 })],
+    "POST /request/1": {}, "POST /request/6": {},
+    "GET /matches/1": () => (++looks < 2 ? match(bare) : { ...match(), players: [player(ramp)] }),
+    "GET /matches/6": match(bare),
+  }, { parseRounds: 3 });
+  const sum = await t.scan();
+  assert.deepEqual(calls.filter((c) => c.startsWith("POST")), ["POST /request/1", "POST /request/6"]);
+  assert.equal(rows(db).length, 1);
+  assert.deepEqual([sum.found, sum.unread, sum.problem], [1, 1, null]);
 });
 
-test("a scheduled scan stops at its call limit and the next one continues", async () => {
-  const pros = [1, 2, 3, 4].map((account_id) => ({ ...pro, account_id }));
-  const h = { "GET /proPlayers": pros, "GET /live": [], "GET /explorer": { rows: [], err: null } };
-  for (const p of pros) h[`GET /players/${p.account_id}/matches`] = [];
-  const { t, db, api, calls } = setup(h, {}, { dailyBudget: 100 });
-  assert.deepEqual(await t.scanOnce(24), { ok: true, calls: 24 });
-  const next = new Tracker(db, api, {}, {});
-  assert.deepEqual(await next.scanOnce(24), { ok: true, calls: 2 });
-  assert.equal(calls.filter((c) => c === "GET /proPlayers").length, 1);
-  assert.equal(new Set(calls.filter((c) => c.includes("/players/"))).size, 4);
+test("keeps results and says so when calls run out", async () => {
+  const pros = [7, 8, 9].map((account_id) => ({ ...pro, account_id }));
+  const h = { "GET /proPlayers": pros, "GET /players/7/matches": [match(ramp)], "GET /players/8/matches": [], "GET /players/9/matches": [] };
+  const a = setup(h, {}, { maxCalls: 23 });
+  const sum = await a.t.scan();
+  assert.deepEqual([sum.checked, sum.active, sum.found], [2, 3, 1]);
+  assert.match(sum.problem, /calls left/);
+  const b = setup({ ...h, "GET /players/8/matches": () => new Response('{"error":"daily api limit exceeded"}', { status: 429 }) });
+  assert.match((await b.t.scan()).problem, /daily limit/);
+  assert.equal(rows(b.db).length, 1);
 });
 
-test("a scheduled scan gives up when OpenDota is unreachable", async () => {
-  const { t } = setup({});
-  t.db.prepare("INSERT INTO pros (account_id, name) VALUES (1,'a'),(2,'b'),(3,'c')").run();
-  assert.equal((await t.scanOnce(100)).ok, false);
+test("one failing player is skipped, a dead API ends the scan", async () => {
+  const a = setup({ "GET /proPlayers": [pro, { ...pro, account_id: 8 }], "GET /players/8/matches": [match(ramp)] });
+  const sum = await a.t.scan();
+  assert.deepEqual([sum.checked, sum.active, sum.found], [1, 2, 1]);
+  const b = setup({ "GET /explorer": undefined });
+  assert.ok((await b.t.scan()).problem);
+});
+
+test("waits out one per-minute limit", async () => {
+  let n = 0;
+  const { t } = setup({ "GET /proPlayers": [pro], "GET /players/7/matches": () => (n++ ? [] : new Response("minute rate limit exceeded", { status: 429 })) });
+  assert.equal((await t.scan()).checked, 1);
 });

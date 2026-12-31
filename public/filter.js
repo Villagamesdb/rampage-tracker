@@ -22,14 +22,14 @@ function rank(rows, key, label = key) {
   return [...groups.values()].sort((a, b) => b.n - a.n);
 }
 
-export function summarize(rows, f) {
-  const hits = filterRampages(rows, f);
+export function summarize(rows, f, now) {
+  const hits = filterRampages(rows, f, now);
   return {
     hits,
     total: hits.reduce((n, r) => n + r.count, 0),
     players: rank(hits, (r) => r.account_id ?? r.player, (r) => r.player).slice(0, 10),
     heroes: rank(hits, (r) => r.hero_id).slice(0, 10),
     // Ignores the server filter so the list can be used to switch between servers.
-    regions: rank(filterRampages(rows, { ...f, region: "" }), (r) => r.region),
+    regions: rank(filterRampages(rows, { ...f, region: "" }, now), (r) => r.region),
   };
 }

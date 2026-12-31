@@ -51,7 +51,6 @@ aside ol, aside ul { list-style: none; margin: 0; padding: 0; }
 .stat { display: flex; width: 100%; justify-content: space-between; gap: 10px; background: none; border: 0; padding: 5px 0; min-height: 30px; text-align: left; font-size: 14px; }
 .stat:hover, .stat[aria-pressed=true] { color: var(--red); }
 .stat span:last-child { font-variant-numeric: tabular-nums; color: var(--dim); }
-.live li { font-size: 14px; padding: 5px 0; } .live small { color: var(--dim); display: block; font-size: 13px; }
 .empty { padding: 48px 0; color: var(--dim); max-width: 52ch; }
 .empty b { color: var(--text); display: block; font-size: 18px; }
 #more { margin: 18px 0; }
@@ -79,7 +78,7 @@ aside ol, aside ul { list-style: none; margin: 0; padding: 0; }
       <option value="">Pubs and league</option><option value="pub">Pubs only</option><option value="league">League only</option>
     </select>
     <select name="days" aria-label="Period">
-      <option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="">All time</option>
+      <option value="1" selected>Latest scan (24 hours)</option><option value="7">Past 7 days</option><option value="30">Past 30 days</option><option value="">Every scan</option>
     </select>
     <label class="check"><input type="checkbox" name="turbo" value="0"> Hide turbo</label>
   </form>
@@ -89,7 +88,6 @@ aside ol, aside ul { list-style: none; margin: 0; padding: 0; }
       <section><h2>Most rampages</h2><ol id="players"></ol></section>
       <section><h2>Servers</h2><ul id="regions"></ul></section>
       <section><h2>Heroes</h2><ol id="heroes"></ol></section>
-      <section id="liveBox"><h2>Pros in live games</h2><ul id="live" class="live"></ul></section>
     </aside>
   </div>
 </div>
@@ -150,10 +148,11 @@ async function load() {
 }
 
 function draw() {
-  const s = summarize(C.rampages, Object.fromEntries(new FormData(form))), st = C.status;
+  // Periods count back from when the latest scan started, so its results don't age out of view.
+  const scan = C.scan, s = summarize(C.rampages, Object.fromEntries(new FormData(form)), scan?.started);
   const id = (r) => `${r.match_id}:${r.player_slot}`, page = s.hits.slice(0, shown);
-  $("list").innerHTML = page.map((r) => row(r, seen && !seen.has(id(r)))).join("") || (st.scanned < st.pros || !st.pros
-    ? `<div class="empty"><b>No rampages here yet</b>The tracker is still working through the pro list, most recently active first. Results appear as they are found.</div>`
+  $("list").innerHTML = page.map((r) => row(r, seen && !seen.has(id(r)))).join("") || (!scan
+    ? `<div class="empty"><b>No scan has run yet</b>Run a scan to look for rampages in the last 24 hours.</div>`
     : `<div class="empty"><b>No rampages match these filters</b>Try a longer period or a different server.</div>`);
   seen = new Set(page.map(id));
   $("more").hidden = s.hits.length <= shown;
@@ -162,12 +161,8 @@ function draw() {
   $("players").innerHTML = s.players.map((p) => stat("q", p.value ?? "", p.value || "Unknown player", p.n)).join("") || none;
   $("regions").innerHTML = s.regions.map((r) => stat("region", r.value ?? "none", region(r.value), r.n)).join("") || none;
   $("heroes").innerHTML = s.heroes.map((h) => stat("hero", h.value, heroName(h.value), h.n)).join("") || none;
-  $("live").innerHTML = st.live.slice(0, 12).map((g) => `<li>${g.pros.map((p) => `${esc(p.name)}${p.hero_id ? ` (${esc(heroName(p.hero_id))})` : ""}`).join(", ")}
-    <small>${g.teams ? esc(g.teams) + ", " : ""}${g.radiant_score ?? 0}:${g.dire_score ?? 0}, ${clock(g.game_time ?? 0)}${g.mmr ? `, ${g.mmr} MMR` : ""}</small></li>`).join("") || `<li class="meta">Nobody right now</li>`;
-  $("liveBox").hidden = st.viewOnly;
-  if (st.viewOnly) st.activity = st.lastScan ? `last scanned ${ago(st.lastScan)}` : "no scan has run yet";
-  $("status").innerHTML = `${st.error ? `<span class="err">${esc(st.error)}</span>` : esc(st.activity[0].toUpperCase() + st.activity.slice(1))}<br>
-    ${st.scanned} of ${st.pros} pros scanned, ${st.waiting} replays waiting${st.viewOnly ? "" : `, ${st.calls} of ${st.budget} calls today`}`;
+  $("status").innerHTML = !scan ? "Not scanned yet" : `Scanned <time title="${new Date(scan.started * 1000).toLocaleString()}">${ago(scan.started)}</time>, covering the 24 hours before<br>
+    ${scan.checked} of ${scan.active} active pros checked, ${scan.unread} matches couldn't be read${scan.problem ? `<br><span class="err">Ended early: ${esc(scan.problem)}</span>` : ""}`;
 }
 
 async function refresh() {
@@ -199,8 +194,7 @@ $("more").addEventListener("click", () => { shown += PAGE; seen = null; draw(); 
   form.region.append(new Option("Unknown server", "none"));
   form.hero.append(...opts(Object.entries(C.heroes).map(([id, h]) => [id, h.name])));
   draw();
-  // Scheduled sites only change every few hours, a running tracker every few seconds.
-  setInterval(() => document.hidden || refresh(), C.status.viewOnly ? 300000 : 15000);
+  setInterval(() => document.hidden || refresh(), 60000);
 })();
 </script>
 </body>

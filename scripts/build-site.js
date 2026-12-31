@@ -7,7 +7,7 @@ const at = (p) => new URL(p, import.meta.url);
 const db = openDb(process.env.DB_PATH || at("../data/rampages.db").pathname);
 rmSync(at("../site"), { recursive: true, force: true });
 cpSync(at("../public"), at("../site"), { recursive: true });
-const data = snapshot(db, { viewOnly: true, live: [] });
+const data = snapshot(db);
 writeFileSync(at("../site/data.json"), JSON.stringify(data));
 console.log(`site/ built with ${data.rampages.length} rampages`);
 db.close();
