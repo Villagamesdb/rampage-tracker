@@ -1,0 +1,68 @@
+name: Scan for rampages
+
+on:
+  schedule:
+    - cron: "23 */6 * * *" # every 6 hours, UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write # save the database to the data branch
+  pages: write
+  id-token: write
+
+# Two scans at once would overwrite each other's results.
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Restore saved results
+        run: scripts/data-branch.sh restore
+      - name: Scan
+        id: scan
+        # Keep and publish what was found even if OpenDota had problems. The last step reports it.
+        continue-on-error: true
+        env:
+          OPENDOTA_API_KEY: ${{ secrets.OPENDOTA_API_KEY }}
+        run: npm run scan
+      - name: Save results
+        run: scripts/data-branch.sh save
+      - name: Check whether GitHub Pages is on
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Results saved, page not published: turn on Pages in Settings > Pages (Source: GitHub Actions)."
+          fi
+      - name: Build page
+        if: steps.pages.outputs.on
+        run: npm run site
+      - uses: actions/configure-pages@v6
+        if: steps.pages.outputs.on
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.pages.outputs.on
+        with:
+          path: site
+      - name: Publish page
+        id: deploy
+        if: steps.pages.outputs.on
+        uses: actions/deploy-pages@v5
+      - name: Report scan problems
+        if: steps.scan.outcome == 'failure'
+        run: echo "::error::The scan stopped after repeated OpenDota errors. See the Scan step." && exit 1

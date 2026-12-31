@@ -1,0 +1,640 @@
+{
+ "heroes": {
+  "1": {
+   "name": "Anti-Mage",
+   "key": "antimage"
+  },
+  "2": {
+   "name": "Axe",
+   "key": "axe"
+  },
+  "3": {
+   "name": "Bane",
+   "key": "bane"
+  },
+  "4": {
+   "name": "Bloodseeker",
+   "key": "bloodseeker"
+  },
+  "5": {
+   "name": "Crystal Maiden",
+   "key": "crystal_maiden"
+  },
+  "6": {
+   "name": "Drow Ranger",
+   "key": "drow_ranger"
+  },
+  "7": {
+   "name": "Earthshaker",
+   "key": "earthshaker"
+  },
+  "8": {
+   "name": "Juggernaut",
+   "key": "juggernaut"
+  },
+  "9": {
+   "name": "Mirana",
+   "key": "mirana"
+  },
+  "10": {
+   "name": "Morphling",
+   "key": "morphling"
+  },
+  "11": {
+   "name": "Shadow Fiend",
+   "key": "nevermore"
+  },
+  "12": {
+   "name": "Phantom Lancer",
+   "key": "phantom_lancer"
+  },
+  "13": {
+   "name": "Puck",
+   "key": "puck"
+  },
+  "14": {
+   "name": "Pudge",
+   "key": "pudge"
+  },
+  "15": {
+   "name": "Razor",
+   "key": "razor"
+  },
+  "16": {
+   "name": "Sand King",
+   "key": "sand_king"
+  },
+  "17": {
+   "name": "Storm Spirit",
+   "key": "storm_spirit"
+  },
+  "18": {
+   "name": "Sven",
+   "key": "sven"
+  },
+  "19": {
+   "name": "Tiny",
+   "key": "tiny"
+  },
+  "20": {
+   "name": "Vengeful Spirit",
+   "key": "vengefulspirit"
+  },
+  "21": {
+   "name": "Windranger",
+   "key": "windrunner"
+  },
+  "22": {
+   "name": "Zeus",
+   "key": "zuus"
+  },
+  "23": {
+   "name": "Kunkka",
+   "key": "kunkka"
+  },
+  "25": {
+   "name": "Lina",
+   "key": "lina"
+  },
+  "26": {
+   "name": "Lion",
+   "key": "lion"
+  },
+  "27": {
+   "name": "Shadow Shaman",
+   "key": "shadow_shaman"
+  },
+  "28": {
+   "name": "Slardar",
+   "key": "slardar"
+  },
+  "29": {
+   "name": "Tidehunter",
+   "key": "tidehunter"
+  },
+  "30": {
+   "name": "Witch Doctor",
+   "key": "witch_doctor"
+  },
+  "31": {
+   "name": "Lich",
+   "key": "lich"
+  },
+  "32": {
+   "name": "Riki",
+   "key": "riki"
+  },
+  "33": {
+   "name": "Enigma",
+   "key": "enigma"
+  },
+  "34": {
+   "name": "Tinker",
+   "key": "tinker"
+  },
+  "35": {
+   "name": "Sniper",
+   "key": "sniper"
+  },
+  "36": {
+   "name": "Necrophos",
+   "key": "necrolyte"
+  },
+  "37": {
+   "name": "Warlock",
+   "key": "warlock"
+  },
+  "38": {
+   "name": "Beastmaster",
+   "key": "beastmaster"
+  },
+  "39": {
+   "name": "Queen of Pain",
+   "key": "queenofpain"
+  },
+  "40": {
+   "name": "Venomancer",
+   "key": "venomancer"
+  },
+  "41": {
+   "name": "Faceless Void",
+   "key": "faceless_void"
+  },
+  "42": {
+   "name": "Wraith King",
+   "key": "skeleton_king"
+  },
+  "43": {
+   "name": "Death Prophet",
+   "key": "death_prophet"
+  },
+  "44": {
+   "name": "Phantom Assassin",
+   "key": "phantom_assassin"
+  },
+  "45": {
+   "name": "Pugna",
+   "key": "pugna"
+  },
+  "46": {
+   "name": "Templar Assassin",
+   "key": "templar_assassin"
+  },
+  "47": {
+   "name": "Viper",
+   "key": "viper"
+  },
+  "48": {
+   "name": "Luna",
+   "key": "luna"
+  },
+  "49": {
+   "name": "Dragon Knight",
+   "key": "dragon_knight"
+  },
+  "50": {
+   "name": "Dazzle",
+   "key": "dazzle"
+  },
+  "51": {
+   "name": "Clockwerk",
+   "key": "rattletrap"
+  },
+  "52": {
+   "name": "Leshrac",
+   "key": "leshrac"
+  },
+  "53": {
+   "name": "Nature's Prophet",
+   "key": "furion"
+  },
+  "54": {
+   "name": "Lifestealer",
+   "key": "life_stealer"
+  },
+  "55": {
+   "name": "Dark Seer",
+   "key": "dark_seer"
+  },
+  "56": {
+   "name": "Clinkz",
+   "key": "clinkz"
+  },
+  "57": {
+   "name": "Omniknight",
+   "key": "omniknight"
+  },
+  "58": {
+   "name": "Enchantress",
+   "key": "enchantress"
+  },
+  "59": {
+   "name": "Huskar",
+   "key": "huskar"
+  },
+  "60": {
+   "name": "Night Stalker",
+   "key": "night_stalker"
+  },
+  "61": {
+   "name": "Broodmother",
+   "key": "broodmother"
+  },
+  "62": {
+   "name": "Bounty Hunter",
+   "key": "bounty_hunter"
+  },
+  "63": {
+   "name": "Weaver",
+   "key": "weaver"
+  },
+  "64": {
+   "name": "Jakiro",
+   "key": "jakiro"
+  },
+  "65": {
+   "name": "Batrider",
+   "key": "batrider"
+  },
+  "66": {
+   "name": "Chen",
+   "key": "chen"
+  },
+  "67": {
+   "name": "Spectre",
+   "key": "spectre"
+  },
+  "68": {
+   "name": "Ancient Apparition",
+   "key": "ancient_apparition"
+  },
+  "69": {
+   "name": "Doom",
+   "key": "doom_bringer"
+  },
+  "70": {
+   "name": "Ursa",
+   "key": "ursa"
+  },
+  "71": {
+   "name": "Spirit Breaker",
+   "key": "spirit_breaker"
+  },
+  "72": {
+   "name": "Gyrocopter",
+   "key": "gyrocopter"
+  },
+  "73": {
+   "name": "Alchemist",
+   "key": "alchemist"
+  },
+  "74": {
+   "name": "Invoker",
+   "key": "invoker"
+  },
+  "75": {
+   "name": "Silencer",
+   "key": "silencer"
+  },
+  "76": {
+   "name": "Outworld Devourer",
+   "key": "obsidian_destroyer"
+  },
+  "77": {
+   "name": "Lycan",
+   "key": "lycan"
+  },
+  "78": {
+   "name": "Brewmaster",
+   "key": "brewmaster"
+  },
+  "79": {
+   "name": "Shadow Demon",
+   "key": "shadow_demon"
+  },
+  "80": {
+   "name": "Lone Druid",
+   "key": "lone_druid"
+  },
+  "81": {
+   "name": "Chaos Knight",
+   "key": "chaos_knight"
+  },
+  "82": {
+   "name": "Meepo",
+   "key": "meepo"
+  },
+  "83": {
+   "name": "Treant Protector",
+   "key": "treant"
+  },
+  "84": {
+   "name": "Ogre Magi",
+   "key": "ogre_magi"
+  },
+  "85": {
+   "name": "Undying",
+   "key": "undying"
+  },
+  "86": {
+   "name": "Rubick",
+   "key": "rubick"
+  },
+  "87": {
+   "name": "Disruptor",
+   "key": "disruptor"
+  },
+  "88": {
+   "name": "Nyx Assassin",
+   "key": "nyx_assassin"
+  },
+  "89": {
+   "name": "Naga Siren",
+   "key": "naga_siren"
+  },
+  "90": {
+   "name": "Keeper of the Light",
+   "key": "keeper_of_the_light"
+  },
+  "91": {
+   "name": "Io",
+   "key": "wisp"
+  },
+  "92": {
+   "name": "Visage",
+   "key": "visage"
+  },
+  "93": {
+   "name": "Slark",
+   "key": "slark"
+  },
+  "94": {
+   "name": "Medusa",
+   "key": "medusa"
+  },
+  "95": {
+   "name": "Troll Warlord",
+   "key": "troll_warlord"
+  },
+  "96": {
+   "name": "Centaur Warrunner",
+   "key": "centaur"
+  },
+  "97": {
+   "name": "Magnus",
+   "key": "magnataur"
+  },
+  "98": {
+   "name": "Timbersaw",
+   "key": "shredder"
+  },
+  "99": {
+   "name": "Bristleback",
+   "key": "bristleback"
+  },
+  "100": {
+   "name": "Tusk",
+   "key": "tusk"
+  },
+  "101": {
+   "name": "Skywrath Mage",
+   "key": "skywrath_mage"
+  },
+  "102": {
+   "name": "Abaddon",
+   "key": "abaddon"
+  },
+  "103": {
+   "name": "Elder Titan",
+   "key": "elder_titan"
+  },
+  "104": {
+   "name": "Legion Commander",
+   "key": "legion_commander"
+  },
+  "105": {
+   "name": "Techies",
+   "key": "techies"
+  },
+  "106": {
+   "name": "Ember Spirit",
+   "key": "ember_spirit"
+  },
+  "107": {
+   "name": "Earth Spirit",
+   "key": "earth_spirit"
+  },
+  "108": {
+   "name": "Underlord",
+   "key": "abyssal_underlord"
+  },
+  "109": {
+   "name": "Terrorblade",
+   "key": "terrorblade"
+  },
+  "110": {
+   "name": "Phoenix",
+   "key": "phoenix"
+  },
+  "111": {
+   "name": "Oracle",
+   "key": "oracle"
+  },
+  "112": {
+   "name": "Winter Wyvern",
+   "key": "winter_wyvern"
+  },
+  "113": {
+   "name": "Arc Warden",
+   "key": "arc_warden"
+  },
+  "114": {
+   "name": "Monkey King",
+   "key": "monkey_king"
+  },
+  "119": {
+   "name": "Dark Willow",
+   "key": "dark_willow"
+  },
+  "120": {
+   "name": "Pangolier",
+   "key": "pangolier"
+  },
+  "121": {
+   "name": "Grimstroke",
+   "key": "grimstroke"
+  },
+  "123": {
+   "name": "Hoodwink",
+   "key": "hoodwink"
+  },
+  "126": {
+   "name": "Void Spirit",
+   "key": "void_spirit"
+  },
+  "128": {
+   "name": "Snapfire",
+   "key": "snapfire"
+  },
+  "129": {
+   "name": "Mars",
+   "key": "mars"
+  },
+  "131": {
+   "name": "Ring Master",
+   "key": "ringmaster"
+  },
+  "135": {
+   "name": "Dawnbreaker",
+   "key": "dawnbreaker"
+  },
+  "136": {
+   "name": "Marci",
+   "key": "marci"
+  },
+  "137": {
+   "name": "Primal Beast",
+   "key": "primal_beast"
+  },
+  "138": {
+   "name": "Muerta",
+   "key": "muerta"
+  },
+  "145": {
+   "name": "Kez",
+   "key": "kez"
+  },
+  "150": {
+   "name": "Bex",
+   "key": "bex"
+  },
+  "155": {
+   "name": "Largo",
+   "key": "largo"
+  }
+ },
+ "regions": {
+  "1": "US WEST",
+  "2": "US EAST",
+  "3": "EUROPE",
+  "5": "SINGAPORE",
+  "6": "DUBAI",
+  "7": "AUSTRALIA",
+  "8": "STOCKHOLM",
+  "9": "AUSTRIA",
+  "10": "BRAZIL",
+  "11": "SOUTHAFRICA",
+  "12": "PW TELECOM SHANGHAI",
+  "13": "PW UNICOM",
+  "14": "CHILE",
+  "15": "PERU",
+  "16": "INDIA",
+  "17": "PW TELECOM GUANGDONG",
+  "18": "PW TELECOM ZHEJIANG",
+  "19": "JAPAN",
+  "20": "PW TELECOM WUHAN",
+  "24": "HONG KONG",
+  "25": "PW UNICOM TIANJIN",
+  "27": "US NORTH CENTRAL",
+  "28": "WARSAW",
+  "31": "US SOUTH CENTRAL",
+  "37": "TAIWAN",
+  "38": "ARGENTINA"
+ },
+ "clusters": {
+  "111": 1,
+  "112": 1,
+  "113": 1,
+  "114": 1,
+  "117": 1,
+  "118": 1,
+  "121": 2,
+  "122": 2,
+  "123": 2,
+  "124": 2,
+  "129": 27,
+  "131": 3,
+  "132": 3,
+  "133": 3,
+  "134": 3,
+  "135": 3,
+  "136": 3,
+  "137": 3,
+  "138": 3,
+  "141": 19,
+  "142": 19,
+  "143": 19,
+  "144": 19,
+  "145": 19,
+  "151": 5,
+  "152": 5,
+  "153": 5,
+  "154": 5,
+  "155": 5,
+  "156": 5,
+  "161": 6,
+  "162": 6,
+  "163": 6,
+  "171": 7,
+  "172": 7,
+  "181": 8,
+  "182": 8,
+  "183": 8,
+  "184": 8,
+  "185": 8,
+  "186": 8,
+  "187": 8,
+  "188": 8,
+  "189": 28,
+  "190": 28,
+  "191": 9,
+  "192": 9,
+  "193": 9,
+  "200": 10,
+  "201": 10,
+  "202": 10,
+  "203": 10,
+  "204": 10,
+  "211": 11,
+  "212": 11,
+  "213": 11,
+  "214": 11,
+  "221": 12,
+  "222": 12,
+  "223": 18,
+  "224": 12,
+  "225": 17,
+  "227": 20,
+  "231": 13,
+  "232": 25,
+  "235": 13,
+  "236": 13,
+  "241": 14,
+  "242": 14,
+  "251": 15,
+  "261": 16,
+  "271": 3,
+  "272": 3,
+  "273": 3,
+  "274": 3,
+  "346": 38,
+  "347": 38,
+  "378": 3,
+  "381": 15,
+  "382": 15,
+  "404": 31,
+  "405": 31,
+  "406": 31,
+  "407": 31,
+  "410": 2,
+  "412": 2,
+  "423": 7,
+  "436": 28,
+  "441": 3,
+  "442": 3,
+  "443": 3,
+  "444": 3,
+  "445": 3,
+  "447": 28
+ }
+}

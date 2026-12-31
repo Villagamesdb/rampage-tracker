@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rampage tracker</title>
+<style>
+:root {
+  --bg: #14181a; --panel: #1b2124; --line: #2c3539; --text: #e6e9e4; --dim: #98a4a3;
+  --red: #ff5a3c; --green: #7fc97a; --loss: #d98a80;
+  color-scheme: dark;
+  font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px 60px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 28px 0 18px; }
+h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+#total { color: var(--red); font-variant-numeric: tabular-nums; }
+#status { color: var(--dim); font-size: 13px; margin-left: auto; text-align: right; }
+#status .err { color: var(--red); }
+h2 { font-size: 15px; margin: 0 0 8px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; position: sticky; top: 0; background: var(--bg); z-index: 2; border-bottom: 1px solid var(--line); }
+input, select, button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-height: 40px; }
+input[type=search] { flex: 1 1 200px; min-width: 0; }
+select { max-width: 100%; }
+button { cursor: pointer; }
+button:hover { border-color: var(--dim); }
+.check { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.check input { min-height: 0; accent-color: var(--red); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 36px; margin-top: 8px; }
+.row { display: grid; grid-template-columns: 112px minmax(0, 1fr) minmax(0, 300px); gap: 6px 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.hero { width: 112px; height: 63px; border-radius: 5px; object-fit: cover; background: var(--panel); display: block; font-size: 12px; color: var(--dim); }
+.who { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
+.who span { font-weight: 400; font-size: 14px; color: var(--dim); }
+.times { color: var(--red); font-weight: 700; font-size: 14px !important; }
+.meta { color: var(--dim); font-size: 13px; overflow-wrap: anywhere; }
+.meta b { color: var(--text); font-weight: 600; }
+.win { color: var(--green); } .loss { color: var(--loss); }
+/* Five victims placed on a line by when each one died */
+.chain { position: relative; height: 32px; margin: 0 14px; }
+.chain::before { content: ""; position: absolute; left: 0; right: 0; top: 15px; height: 2px; background: var(--red); }
+.chain img { position: absolute; top: 2px; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: var(--panel); box-shadow: 0 0 0 2px var(--bg); font-size: 9px; overflow: hidden; }
+.when { font-size: 12px; color: var(--dim); text-align: center; font-variant-numeric: tabular-nums; }
+.new { animation: flash 2.5s ease-out; }
+@keyframes flash { from { background: #ff5a3c33; } }
+aside section { padding: 14px 0; border-bottom: 1px solid var(--line); }
+aside ol, aside ul { list-style: none; margin: 0; padding: 0; }
+.stat { display: flex; width: 100%; justify-content: space-between; gap: 10px; background: none; border: 0; padding: 5px 0; min-height: 30px; text-align: left; font-size: 14px; }
+.stat:hover, .stat[aria-pressed=true] { color: var(--red); }
+.stat span:last-child { font-variant-numeric: tabular-nums; color: var(--dim); }
+.live li { font-size: 14px; padding: 5px 0; } .live small { color: var(--dim); display: block; font-size: 13px; }
+.empty { padding: 48px 0; color: var(--dim); max-width: 52ch; }
+.empty b { color: var(--text); display: block; font-size: 18px; }
+#more { margin: 18px 0; }
+@media (max-width: 940px) { .cols { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+@media (max-width: 720px) {
+  #status { margin: 0; text-align: left; width: 100%; }
+  .filters { position: static; } .filters select { flex: 1 1 140px; }
+  .row { grid-template-columns: 80px minmax(0, 1fr); } .hero { width: 80px; height: 45px; }
+  .kills { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .new { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span id="total">0</span> <span id="noun">rampages by pros</span></h1>
+    <div id="status" role="status">Loading</div>
+  </header>
+  <form class="filters" id="filters">
+    <input type="search" name="q" placeholder="Player or team" aria-label="Player or team">
+    <select name="region" aria-label="Server"><option value="">All servers</option></select>
+    <select name="hero" aria-label="Hero"><option value="">All heroes</option></select>
+    <select name="source" aria-label="Match type">
+      <option value="">Pubs and league</option><option value="pub">Pubs only</option><option value="league">League only</option>
+    </select>
+    <select name="days" aria-label="Period">
+      <option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="">All time</option>
+    </select>
+    <label class="check"><input type="checkbox" name="turbo" value="0"> Hide turbo</label>
+  </form>
+  <div class="cols">
+    <main><div id="list"></div><button id="more" hidden>Show more</button></main>
+    <aside>
+      <section><h2>Most rampages</h2><ol id="players"></ol></section>
+      <section><h2>Servers</h2><ul id="regions"></ul></section>
+      <section><h2>Heroes</h2><ol id="heroes"></ol></section>
+      <section id="liveBox"><h2>Pros in live games</h2><ul id="live" class="live"></ul></section>
+    </aside>
+  </div>
+</div>
+<script type="module">
+import { summarize } from "./filter.js";
+const $ = (id) => document.getElementById(id);
+const form = $("filters"), PAGE = 50, CDN = "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+let C, shown = PAGE, seen = null;
+
+const names = { "US WEST": "US West", "US EAST": "US East", SOUTHAFRICA: "South Africa" };
+const region = (id) => {
+  const raw = C.regions[id];
+  if (!raw) return "Unknown server";
+  return names[raw] ?? (raw.startsWith("PW ") ? "China " + title(raw.slice(3)) : title(raw)).replace(/^Us /, "US ");
+};
+const title = (s) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+const heroName = (id) => C.heroes[id]?.name ?? `Hero ${id}`;
+const clock = (s) => `${s < 0 ? "-" : ""}${Math.floor(Math.abs(s) / 60)}:${String(Math.abs(s) % 60).padStart(2, "0")}`;
+const ago = (t) => {
+  const s = Math.max(0, Date.now() / 1000 - t);
+  return s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : `${Math.floor(s / 86400)} d ago`;
+};
+const byKey = (key) => Object.values(C.heroes).find((h) => h.key === key)?.name ?? key;
+
+function chain(ks) {
+  const start = ks[0].time, span = ks.at(-1).time - start;
+  // Keep icons readable when several die at once: at least 11% apart, still inside the line.
+  const min = Math.min(11, 100 / (ks.length - 1));
+  const x = ks.map((k) => span ? (k.time - start) / span * 100 : 0);
+  for (let i = 1; i < x.length; i++) x[i] = Math.max(x[i], x[i - 1] + min);
+  for (let i = x.length - 1, cap = 100; i >= 0; i--, cap -= min) x[i] = Math.min(x[i], cap);
+  return `<div class="chain">${ks.map((k, i) => `<img src="${CDN}icons/${esc(k.victim)}.png" alt="${esc(byKey(k.victim))}" title="${esc(byKey(k.victim))} at ${clock(k.time)}" style="left:${x[i]}%">`).join("")}</div>
+    <div class="when">${clock(start)} to ${clock(ks.at(-1).time)}, ${ks.length} kills in ${span} s</div>`;
+}
+
+function row(r, fresh) {
+  const h = C.heroes[r.hero_id], where = r.league || (r.game_mode === 23 ? "Turbo" : r.lobby_type === 7 ? "Ranked" : "Unranked");
+  return `<article class="row${fresh ? " new" : ""}">
+    <img class="hero" src="${h ? CDN + h.key + ".png" : ""}" alt="${esc(heroName(r.hero_id))}" loading="lazy">
+    <div>
+      <div class="who">${esc(r.player || "Unknown player")} ${r.team ? `<span>${esc(r.team)}</span>` : ""} ${r.count > 1 ? `<span class="times">${r.count} rampages</span>` : ""}</div>
+      <div class="meta"><b>${esc(heroName(r.hero_id))}</b> ${r.kills}/${r.deaths}/${r.assists}, <span class="${r.won ? "win" : "loss"}">${r.won ? "won" : "lost"}</span> in ${clock(r.duration)}</div>
+      <div class="meta">${esc(region(r.region))}, ${esc(where)}, <time title="${new Date(r.start_time * 1000).toLocaleString()}">${ago(r.start_time)}</time></div>
+      <div class="meta"><a href="https://www.opendota.com/matches/${r.match_id}" target="_blank" rel="noopener">Match ${r.match_id}</a>${/^https?:/.test(r.replay_url ?? "") && Date.now() / 1000 - r.start_time < 6 * 86400 ? ` &nbsp;<a href="${esc(r.replay_url)}">Download replay</a>` : ""}</div>
+    </div>
+    <div class="kills">${r.chains.map(chain).join("")}</div>
+  </article>`;
+}
+
+const stat = (field, value, label, n) =>
+  `<li><button type="button" class="stat" data-field="${field}" data-value="${esc(value)}" aria-pressed="${form[field].value === String(value)}"><span>${esc(label)}</span><span>${n}</span></button></li>`;
+
+async function load() {
+  const r = await fetch("data.json", { cache: "no-cache" });
+  if (!r.ok) throw new Error(r.status);
+  C = await r.json();
+}
+
+function draw() {
+  const s = summarize(C.rampages, Object.fromEntries(new FormData(form))), st = C.status;
+  const id = (r) => `${r.match_id}:${r.player_slot}`, page = s.hits.slice(0, shown);
+  $("list").innerHTML = page.map((r) => row(r, seen && !seen.has(id(r)))).join("") || (st.scanned < st.pros || !st.pros
+    ? `<div class="empty"><b>No rampages here yet</b>The tracker is still working through the pro list, most recently active first. Results appear as they are found.</div>`
+    : `<div class="empty"><b>No rampages match these filters</b>Try a longer period or a different server.</div>`);
+  seen = new Set(page.map(id));
+  $("more").hidden = s.hits.length <= shown;
+  $("total").textContent = s.total; $("noun").textContent = `rampage${s.total === 1 ? "" : "s"} by pros`;
+  const none = `<li class="meta">None yet</li>`;
+  $("players").innerHTML = s.players.map((p) => stat("q", p.value ?? "", p.value || "Unknown player", p.n)).join("") || none;
+  $("regions").innerHTML = s.regions.map((r) => stat("region", r.value ?? "none", region(r.value), r.n)).join("") || none;
+  $("heroes").innerHTML = s.heroes.map((h) => stat("hero", h.value, heroName(h.value), h.n)).join("") || none;
+  $("live").innerHTML = st.live.slice(0, 12).map((g) => `<li>${g.pros.map((p) => `${esc(p.name)}${p.hero_id ? ` (${esc(heroName(p.hero_id))})` : ""}`).join(", ")}
+    <small>${g.teams ? esc(g.teams) + ", " : ""}${g.radiant_score ?? 0}:${g.dire_score ?? 0}, ${clock(g.game_time ?? 0)}${g.mmr ? `, ${g.mmr} MMR` : ""}</small></li>`).join("") || `<li class="meta">Nobody right now</li>`;
+  $("liveBox").hidden = st.viewOnly;
+  if (st.viewOnly) st.activity = st.lastScan ? `last scanned ${ago(st.lastScan)}` : "no scan has run yet";
+  $("status").innerHTML = `${st.error ? `<span class="err">${esc(st.error)}</span>` : esc(st.activity[0].toUpperCase() + st.activity.slice(1))}<br>
+    ${st.scanned} of ${st.pros} pros scanned, ${st.waiting} replays waiting${st.viewOnly ? "" : `, ${st.calls} of ${st.budget} calls today`}`;
+}
+
+async function refresh() {
+  try { await load(); draw(); } catch (e) {
+    console.error(e);
+    $("status").innerHTML = `<span class="err">Couldn't load the latest results. Trying again shortly.</span>`;
+  }
+}
+
+function changed() { shown = PAGE; seen = null; draw(); }
+let typing;
+form.addEventListener("input", (e) => { clearTimeout(typing); typing = setTimeout(changed, e.target.name === "q" ? 250 : 0); });
+form.addEventListener("submit", (e) => { e.preventDefault(); changed(); });
+document.querySelector("aside").addEventListener("click", (e) => {
+  const b = e.target.closest(".stat"); if (!b) return;
+  const f = form[b.dataset.field];
+  f.value = f.value === b.dataset.value ? "" : b.dataset.value;
+  changed();
+});
+$("more").addEventListener("click", () => { shown += PAGE; seen = null; draw(); });
+
+(async () => {
+  while (!C) {
+    await refresh();
+    if (!C) await new Promise((r) => setTimeout(r, 5000));
+  }
+  const opts = (o) => o.sort((a, b) => a[1].localeCompare(b[1])).map(([v, l]) => new Option(l, v));
+  form.region.append(...opts(Object.keys(C.regions).map((id) => [id, region(id)])));
+  form.region.append(new Option("Unknown server", "none"));
+  form.hero.append(...opts(Object.entries(C.heroes).map(([id, h]) => [id, h.name])));
+  draw();
+  // Scheduled sites only change every few hours, a running tracker every few seconds.
+  setInterval(() => document.hidden || refresh(), C.status.viewOnly ? 300000 : 15000);
+})();
+</script>
+</body>
+</html>

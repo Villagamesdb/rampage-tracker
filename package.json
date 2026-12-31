@@ -1,0 +1,16 @@
+{
+  "name": "rampage-tracker",
+  "version": "1.0.0",
+  "description": "Tracks rampages by Dota 2 pros on every server region, using the OpenDota API",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "scan": "node --disable-warning=ExperimentalWarning server.js --once",
+    "view": "node --disable-warning=ExperimentalWarning server.js --view",
+    "site": "node --disable-warning=ExperimentalWarning scripts/build-site.js",
+    "test": "node --disable-warning=ExperimentalWarning --test",
+    "update-constants": "node scripts/update-constants.js"
+  }
+}
