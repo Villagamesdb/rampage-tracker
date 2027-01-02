@@ -1,8 +1,13 @@
 name: Scan for rampages
 
-# Runs only when someone presses "Run workflow".
+# Scans only when someone presses "Run workflow".
+# A code change just republishes the page with the saved results.
+run-name: ${{ github.event_name == 'push' && 'Update page (no scan)' || 'Scan last 24 hours' }}
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
 
 permissions:
   contents: write # save the database to the data branch
@@ -32,12 +37,14 @@ jobs:
         run: scripts/data-branch.sh restore
       - name: Scan
         id: scan
+        if: github.event_name == 'workflow_dispatch'
         # Keep and publish what was found even if OpenDota had problems. The last step reports it.
         continue-on-error: true
         env:
           OPENDOTA_API_KEY: ${{ secrets.OPENDOTA_API_KEY }}
         run: npm run scan
       - name: Save results
+        if: github.event_name == 'workflow_dispatch'
         run: scripts/data-branch.sh save
       - name: Check whether GitHub Pages is on
         id: pages

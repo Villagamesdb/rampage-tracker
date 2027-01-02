@@ -7,7 +7,8 @@ const at = (p) => new URL(p, import.meta.url);
 const db = openDb(process.env.DB_PATH || at("../data/rampages.db").pathname);
 rmSync(at("../site"), { recursive: true, force: true });
 cpSync(at("../public"), at("../site"), { recursive: true });
-const data = snapshot(db);
+// On GitHub, the page links to the workflow that runs scans.
+const data = { ...snapshot(db), repo: process.env.GITHUB_REPOSITORY ?? null };
 writeFileSync(at("../site/data.json"), JSON.stringify(data));
 console.log(`site/ built with ${data.rampages.length} rampages`);
 db.close();

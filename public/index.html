@@ -20,6 +20,10 @@ header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; p
 h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
 #total { color: var(--red); font-variant-numeric: tabular-nums; }
 #status { color: var(--dim); font-size: 13px; margin-left: auto; text-align: right; }
+#scan { align-self: center; background: var(--red); color: #1a0f0c; font-weight: 700; text-decoration: none; border-radius: 6px; padding: 10px 16px; }
+#scan[hidden] { display: none; }
+#scan:hover { background: #ff7860; }
+#scan.busy { background: var(--panel); color: var(--text); font-weight: 400; }
 #status .err { color: var(--red); }
 h2 { font-size: 15px; margin: 0 0 8px; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; position: sticky; top: 0; background: var(--bg); z-index: 2; border-bottom: 1px solid var(--line); }
@@ -69,6 +73,7 @@ aside ol, aside ul { list-style: none; margin: 0; padding: 0; }
   <header>
     <h1><span id="total">0</span> <span id="noun">rampages by pros</span></h1>
     <div id="status" role="status">Loading</div>
+    <a id="scan" target="_blank" rel="noopener" hidden>Scan last 24 hours</a>
   </header>
   <form class="filters" id="filters">
     <input type="search" name="q" placeholder="Player or team" aria-label="Player or team">
@@ -172,6 +177,23 @@ async function refresh() {
   }
 }
 
+/** Points the button at GitHub's Run workflow screen, or at the scan that is already running. */
+async function showScan() {
+  if (!C.repo) return;
+  const flow = `actions/workflows/scan.yml`, a = $("scan");
+  let run;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${C.repo}/${flow}/runs?event=workflow_dispatch&per_page=1`);
+    if (r.ok) run = (await r.json()).workflow_runs[0];
+  } catch { /* the button still works without the live status */ }
+  const busy = run && run.status !== "completed";
+  a.href = busy ? run.html_url : `https://github.com/${C.repo}/${flow}`;
+  a.textContent = busy ? `Scan running, started ${ago(Date.parse(run.created_at) / 1000)}` : "Scan last 24 hours";
+  a.title = busy ? "See its progress on GitHub" : "Opens GitHub, where you press Run workflow";
+  a.classList.toggle("busy", Boolean(busy));
+  a.hidden = false;
+}
+
 function changed() { shown = PAGE; seen = null; draw(); }
 let typing;
 form.addEventListener("input", (e) => { clearTimeout(typing); typing = setTimeout(changed, e.target.name === "q" ? 250 : 0); });
@@ -194,6 +216,9 @@ $("more").addEventListener("click", () => { shown += PAGE; seen = null; draw(); 
   form.region.append(new Option("Unknown server", "none"));
   form.hero.append(...opts(Object.entries(C.heroes).map(([id, h]) => [id, h.name])));
   draw();
+  showScan();
+  // GitHub allows 60 of these checks an hour without signing in.
+  setInterval(() => document.hidden || showScan(), 120000);
   setInterval(() => document.hidden || refresh(), 60000);
 })();
 </script>

@@ -6,7 +6,8 @@ using the OpenDota API. It scans only when you start it.
 ## Run it on GitHub
 
 1. Once: in Settings, Pages, set Source to "GitHub Actions". On a free GitHub account this needs a public repository.
-2. For each scan: open Actions, "Scan for rampages", Run workflow. It covers the 24 hours before you press it.
+2. For each scan: press "Scan last 24 hours" on the page, or open Actions, "Scan for rampages". Then press
+   Run workflow. You need to be signed in to GitHub with access to the repository. It covers the 24 hours before you press it.
 
 The page updates when the scan ends, which can take an hour or more. Results of earlier scans are kept in the
 `data` branch, which each run replaces, and stay available under the longer periods on the page.
