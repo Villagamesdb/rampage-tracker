@@ -73,7 +73,7 @@ aside ol, aside ul { list-style: none; margin: 0; padding: 0; }
   <header>
     <h1><span id="total">0</span> <span id="noun">rampages by pros</span></h1>
     <div id="status" role="status">Loading</div>
-    <a id="scan" target="_blank" rel="noopener" hidden>Scan last 24 hours</a>
+    <a id="scan" target="_blank" rel="noopener" hidden>Scan last 60 hours</a>
   </header>
   <form class="filters" id="filters">
     <input type="search" name="q" placeholder="Player or team" aria-label="Player or team">
@@ -83,7 +83,7 @@ aside ol, aside ul { list-style: none; margin: 0; padding: 0; }
       <option value="">Pubs and league</option><option value="pub">Pubs only</option><option value="league">League only</option>
     </select>
     <select name="days" aria-label="Period">
-      <option value="1" selected>Latest scan (24 hours)</option><option value="7">Past 7 days</option><option value="30">Past 30 days</option><option value="">Every scan</option>
+      <option value="2.5" id="latest" selected>Latest scan</option><option value="7">Past 7 days</option><option value="30">Past 30 days</option><option value="">Every scan</option>
     </select>
     <label class="check"><input type="checkbox" name="turbo" value="0"> Hide turbo</label>
   </form>
@@ -150,6 +150,9 @@ async function load() {
   const r = await fetch("data.json", { cache: "no-cache" });
   if (!r.ok) throw new Error(r.status);
   C = await r.json();
+  const hours = C.scan?.hours ?? 60;
+  $("latest").value = hours / 24;
+  $("latest").textContent = `Latest scan (${hours} hours)`;
 }
 
 function draw() {
@@ -157,7 +160,7 @@ function draw() {
   const scan = C.scan, s = summarize(C.rampages, Object.fromEntries(new FormData(form)), scan?.started);
   const id = (r) => `${r.match_id}:${r.player_slot}`, page = s.hits.slice(0, shown);
   $("list").innerHTML = page.map((r) => row(r, seen && !seen.has(id(r)))).join("") || (!scan
-    ? `<div class="empty"><b>No scan has run yet</b>Run a scan to look for rampages in the last 24 hours.</div>`
+    ? `<div class="empty"><b>No scan has run yet</b>Run a scan to look for rampages in the last 60 hours.</div>`
     : `<div class="empty"><b>No rampages match these filters</b>Try a longer period or a different server.</div>`);
   seen = new Set(page.map(id));
   $("more").hidden = s.hits.length <= shown;
@@ -166,7 +169,7 @@ function draw() {
   $("players").innerHTML = s.players.map((p) => stat("q", p.value ?? "", p.value || "Unknown player", p.n)).join("") || none;
   $("regions").innerHTML = s.regions.map((r) => stat("region", r.value ?? "none", region(r.value), r.n)).join("") || none;
   $("heroes").innerHTML = s.heroes.map((h) => stat("hero", h.value, heroName(h.value), h.n)).join("") || none;
-  $("status").innerHTML = !scan ? "Not scanned yet" : `Scanned <time title="${new Date(scan.started * 1000).toLocaleString()}">${ago(scan.started)}</time>, covering the 24 hours before<br>
+  $("status").innerHTML = !scan ? "Not scanned yet" : `Scanned <time title="${new Date(scan.started * 1000).toLocaleString()}">${ago(scan.started)}</time>, covering the ${scan.hours} hours before<br>
     ${scan.checked} of ${scan.active} pros checked, ${scan.unread} matches couldn't be read${scan.problem ? `<br><span class="err">Ended early: ${esc(scan.problem)}</span>` : ""}`;
 }
 
@@ -188,7 +191,7 @@ async function showScan() {
   } catch { /* the button still works without the live status */ }
   const busy = run && run.status !== "completed";
   a.href = busy ? run.html_url : `https://github.com/${C.repo}/${flow}`;
-  a.textContent = busy ? `Scan running, started ${ago(Date.parse(run.created_at) / 1000)}` : "Scan last 24 hours";
+  a.textContent = busy ? `Scan running, started ${ago(Date.parse(run.created_at) / 1000)}` : "Scan last 60 hours";
   a.title = busy ? "See its progress on GitHub" : "Opens GitHub, where you press Run workflow";
   a.classList.toggle("busy", Boolean(busy));
   a.hidden = false;

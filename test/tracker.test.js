@@ -21,7 +21,7 @@ function setup(handlers, opts = {}, apiOpts = {}) {
     return out === undefined ? new Response("{}", { status: 404 }) : Response.json(out);
   };
   const api = new OpenDota({ fetchFn, spacingMs: 0, ...apiOpts });
-  return { db, api, calls, t: new Tracker(db, api, { 132: 3, 151: 5 }, { allPros: true, retryMs: 0, parseWaitMs: 0, ...opts }) };
+  return { db, api, calls, t: new Tracker(db, api, { 132: 3, 151: 5 }, { retryMs: 0, parseWaitMs: 0, ...opts }) };
 }
 const pro = { account_id: 7, name: "Carry", team_name: "Team", last_match_time: new Date().toISOString() };
 const match = (o) => ({ match_id: 1, player_slot: 130, radiant_win: false, hero_id: 1, kills: 15, deaths: 1, assists: 2,
@@ -48,10 +48,10 @@ test("checks league pros only, unless asked for all", async () => {
   assert.equal((await setup(h).t.scan()).active, 2);
 });
 
-test("finds only rampages from the last 24 hours, outside bot games", async () => {
+test("finds only rampages from the last 60 hours, outside bot games", async () => {
   const { t, db, calls } = setup({
     "GET /proPlayers": [pro, { account_id: 8, name: "Retired", last_match_time: "2020-01-01" }],
-    "GET /players/7/matches": [match(ramp), match({ ...ramp, match_id: 2, start_time: now - 86400 - 60 }),
+    "GET /players/7/matches": [match({ ...ramp, start_time: now - 59 * 3600 }), match({ ...ramp, match_id: 2, start_time: now - 60 * 3600 - 60 }),
       match({ ...ramp, match_id: 3, lobby_type: 4 }), match({ match_id: 4 })],
     "GET /matches/1": { ...match(), players: [
       player({ ...ramp, kills_log: [1, 2, 3, 4, 5].map((x) => kill(x)) }), { account_id: 99, player_slot: 1, ...ramp }] },
@@ -63,6 +63,7 @@ test("finds only rampages from the last 24 hours, outside bot games", async () =
   assert.deepEqual([r.match_id, r.region, r.won, r.chains[0].length], [1, 3, 1, 5]);
   assert.ok(!calls.includes("GET /players/8/matches"));
   assert.equal(snapshot(db).scan.found, 1);
+  assert.equal(snapshot(db).scan.hours, 60);
 });
 
 test("filters and rankings", async () => {

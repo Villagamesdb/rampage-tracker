@@ -2,9 +2,15 @@ name: Scan for rampages
 
 # Scans only when someone presses "Run workflow".
 # A code change just republishes the page with the saved results.
-run-name: ${{ github.event_name == 'push' && 'Update page (no scan)' || 'Scan last 24 hours' }}
+run-name: ${{ github.event_name == 'push' && 'Update page (no scan)' || 'Scan last 60 hours' }}
 on:
   workflow_dispatch:
+    inputs:
+      pros:
+        description: Whose games to check (pubs and league matches)
+        type: choice
+        options: [all active pros, league pros only]
+        default: all active pros
   push:
     branches: [main]
     paths-ignore: ["**.md"]
@@ -42,6 +48,7 @@ jobs:
         continue-on-error: true
         env:
           OPENDOTA_API_KEY: ${{ secrets.OPENDOTA_API_KEY }}
+          PROS: ${{ inputs.pros == 'league pros only' && 'league' || 'all' }}
         run: npm run scan
       - name: Save results
         if: github.event_name == 'workflow_dispatch'
