@@ -1,6 +1,6 @@
 # Rampage tracker
 
-Finds rampages by Dota 2 pros in the last 24 hours, on every server region, in pubs and league matches,
+Finds rampages by active Dota 2 league pros in the last 24 hours, on every server region, in pubs and league matches,
 using the OpenDota API. It scans only when you start it.
 
 ## Run it on GitHub
@@ -24,8 +24,8 @@ To change settings, copy `.env.example` to `.env`.
 ## How a scan works
 
 1. One query returns every rampage in professional league matches.
-2. The match list of each pro who played in the last 24 hours is read for multi-kills. Pros who played league
-   matches in the last 60 days go first.
+2. The match list of each pro who played a league match in the last 60 days (about 250) is read for multi-kills.
+   Set `PROS=all` to add every other pro who played in the last 24 hours, at the cost of fewer replay requests.
 3. Where a pro got 10+ kills but OpenDota hasn't parsed the replay, the scan requests that and waits for the
    result, highest kills first, until its calls run out.
 

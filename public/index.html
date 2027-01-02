@@ -162,7 +162,7 @@ function draw() {
   $("regions").innerHTML = s.regions.map((r) => stat("region", r.value ?? "none", region(r.value), r.n)).join("") || none;
   $("heroes").innerHTML = s.heroes.map((h) => stat("hero", h.value, heroName(h.value), h.n)).join("") || none;
   $("status").innerHTML = !scan ? "Not scanned yet" : `Scanned <time title="${new Date(scan.started * 1000).toLocaleString()}">${ago(scan.started)}</time>, covering the 24 hours before<br>
-    ${scan.checked} of ${scan.active} active pros checked, ${scan.unread} matches couldn't be read${scan.problem ? `<br><span class="err">Ended early: ${esc(scan.problem)}</span>` : ""}`;
+    ${scan.checked} of ${scan.active} pros checked, ${scan.unread} matches couldn't be read${scan.problem ? `<br><span class="err">Ended early: ${esc(scan.problem)}</span>` : ""}`;
 }
 
 async function refresh() {

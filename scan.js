@@ -7,7 +7,7 @@ import { here, env, num } from "./lib/config.js";
 
 const db = openDb(env.DB_PATH || here("data/rampages.db").pathname);
 const api = new OpenDota({ apiKey: env.OPENDOTA_API_KEY, maxCalls: num("MAX_CALLS", 2800) });
-const tracker = new Tracker(db, api, constants.clusters, { parseMinKills: num("PARSE_MIN_KILLS", 10), log: console.log });
+const tracker = new Tracker(db, api, constants.clusters, { allPros: env.PROS === "all", parseMinKills: num("PARSE_MIN_KILLS", 10), log: console.log });
 
 const r = await tracker.scan();
 db.close();

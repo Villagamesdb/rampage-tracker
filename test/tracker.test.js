@@ -21,7 +21,7 @@ function setup(handlers, opts = {}, apiOpts = {}) {
     return out === undefined ? new Response("{}", { status: 404 }) : Response.json(out);
   };
   const api = new OpenDota({ fetchFn, spacingMs: 0, ...apiOpts });
-  return { db, api, calls, t: new Tracker(db, api, { 132: 3, 151: 5 }, { retryMs: 0, parseWaitMs: 0, ...opts }) };
+  return { db, api, calls, t: new Tracker(db, api, { 132: 3, 151: 5 }, { allPros: true, retryMs: 0, parseWaitMs: 0, ...opts }) };
 }
 const pro = { account_id: 7, name: "Carry", team_name: "Team", last_match_time: new Date().toISOString() };
 const match = (o) => ({ match_id: 1, player_slot: 130, radiant_win: false, hero_id: 1, kills: 15, deaths: 1, assists: 2,
@@ -37,6 +37,15 @@ test("detection", () => {
   assert.equal(findChains([0, 18, 36, 54, 72].map((t) => kill(t))).length, 1);
   assert.equal(findChains([0, 18, 36, 54, 73].map((t) => kill(t))).length, 0);
   assert.equal(findChains(null).length, 0);
+});
+
+test("checks league pros only, unless asked for all", async () => {
+  const h = { "GET /proPlayers": [pro, { ...pro, account_id: 8 }], "GET /players/7/matches": [], "GET /players/8/matches": [],
+    "GET /explorer": (u) => ({ err: null, rows: u.searchParams.get("sql").includes("DISTINCT") ? [{ account_id: "7" }] : [] }) };
+  const a = setup(h, { allPros: false });
+  assert.equal((await a.t.scan()).active, 1);
+  assert.ok(!a.calls.includes("GET /players/8/matches"));
+  assert.equal((await setup(h).t.scan()).active, 2);
 });
 
 test("finds only rampages from the last 24 hours, outside bot games", async () => {
